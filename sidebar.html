@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickNotes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #18181c;
+      --surface2: #222228;
+      --border: #2a2a32;
+      --accent: #c8f53e;
+      --accent-dim: rgba(200,245,62,0.12);
+      --accent-glow: rgba(200,245,62,0.25);
+      --text: #e8e8f0;
+      --text-dim: #7a7a90;
+      --text-muted: #444455;
+      --danger: #ff5f5f;
+      --success: #4dffaa;
+      --radius: 8px;
+      --font-ui: 'Syne', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .logo svg { width: 18px; height: 18px; }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .icon-btn svg { width: 15px; height: 15px; }
+
+    /* ── Tab indicator ── */
+    .tab-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .tab-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .tab-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    /* ── Tabs nav ── */
+    .notes-tabs {
+      display: flex;
+      gap: 0;
+      padding: 10px 14px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .notes-tabs::-webkit-scrollbar { display: none; }
+
+    .note-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px 6px 0 0;
+      background: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .note-tab.active {
+      background: var(--bg);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .note-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--bg);
+    }
+
+    .note-tab:hover:not(.active) { color: var(--text); }
+
+    /* Rename mode: style the editable span */
+    .note-tab .tab-title[contenteditable="true"] {
+      background: var(--surface2);
+      border-radius: 3px;
+      padding: 0 4px;
+      outline: 1px solid var(--accent);
+      cursor: text;
+      color: var(--text);
+    }
+
+    .note-tab .close-tab {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+      color: var(--text-dim);
+    }
+
+    .note-tab:hover .close-tab { opacity: 1; }
+    .note-tab .close-tab:hover { color: var(--danger); }
+
+    .add-tab-btn {
+      padding: 6px 10px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+      border-radius: 6px 6px 0 0;
+      transition: color 0.15s;
+      align-self: center;
+    }
+
+    .add-tab-btn:hover { color: var(--accent); }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      transition: all 0.12s;
+      line-height: 1;
+    }
+
+    .tool-btn:hover {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .tool-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* ── Editor ── */
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor {
+      flex: 1;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      padding: 14px;
+      tab-size: 2;
+      caret-color: var(--accent);
+    }
+
+    .editor::placeholder { color: var(--text-muted); }
+    .editor::selection { background: var(--accent-glow); }
+
+    /* ── Preview pane ── */
+    .preview-pane {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--text);
+      background: var(--bg);
+      cursor: text;
+      word-break: break-word;
+    }
+
+    .preview-pane.active { display: block; }
+
+    .preview-pane h1 {
+      font-family: var(--font-ui);
+      font-size: 1.35em;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0.7em 0 0.25em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+      line-height: 1.3;
+    }
+    .preview-pane h2 {
+      font-family: var(--font-ui);
+      font-size: 1.1em;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0.6em 0 0.2em;
+      line-height: 1.3;
+    }
+    .preview-pane strong { color: var(--text); font-weight: 700; }
+    .preview-pane em     { font-style: italic; color: var(--text-dim); }
+    .preview-pane del    { text-decoration: line-through; color: var(--text-muted); }
+    .preview-pane code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.88em;
+    }
+    .preview-pane pre {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin: 6px 0;
+      overflow-x: auto;
+    }
+    .preview-pane pre code { background: none; border: none; padding: 0; font-size: 1em; }
+    .preview-pane ul { padding-left: 18px; margin: 3px 0; }
+    .preview-pane li { margin: 2px 0; }
+    .preview-pane hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+    .preview-pane p  { margin: 1px 0; }
+    .preview-pane .md-gap { height: 0.5em; }
+    .preview-pane .md-ts  { color: var(--text-muted); font-size: 0.85em; }
+
+    /* Preview toggle button — active state */
+    .tool-btn.preview-active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+    }
+
+    /* ── Status bar ── */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 14px;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-left { display: flex; gap: 12px; }
+
+    .saved-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.3s;
+    }
+
+    .saved-indicator.saved { color: var(--success); }
+    .saved-indicator.unsaved { color: var(--text-muted); }
+
+    .saved-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      animation: toast-in 0.2s ease, toast-out 0.3s ease 2.5s forwards;
+      pointer-events: auto;
+    }
+
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.warn { border-color: #f5a623; color: #f5a623; }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toast-out {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+
+    /* ── Search overlay ── */
+    .search-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-bar.visible { display: flex; }
+
+    .search-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+    .search-count { font-size: 10px; color: var(--text-dim); font-family: var(--font-mono); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.visible { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal p { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .btn-ghost { background: none; color: var(--text-dim); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+
+    .btn-accent { background: var(--accent); color: #0f0f11; border-color: var(--accent); }
+    .btn-accent:hover { opacity: 0.85; }
+
+    .btn-danger { background: none; color: var(--danger); border-color: var(--danger); }
+    .btn-danger:hover { background: rgba(255,95,95,0.1); }
+
+    /* ── Emoji picker ── */
+    .emoji-picker {
+      display: none;
+      flex-direction: column;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .emoji-picker.visible { display: flex; }
+
+    .emoji-cats {
+      display: flex;
+      gap: 2px;
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .emoji-cats::-webkit-scrollbar { display: none; }
+
+    .emoji-cat-btn {
+      background: none;
+      border: none;
+      font-size: 16px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.12s, background 0.12s;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .emoji-cat-btn:hover { opacity: 1; background: var(--accent-dim); }
+    .emoji-cat-btn.active { opacity: 1; background: var(--accent-dim); outline: 1px solid var(--border); }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 1px;
+      padding: 6px 10px;
+      max-height: 148px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .emoji-btn {
+      background: none;
+      border: none;
+      font-size: 17px;
+      padding: 5px 2px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.1s;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .emoji-btn:hover { background: var(--accent-dim); }
+
+    /* Copy button flash state */
+    .icon-btn.copied {
+      border-color: var(--success);
+      color: var(--success);
+      background: rgba(77,255,170,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 20h9M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.818a.5.5 0 0 1-.62-.62l.818-2.872a2 2 0 0 1 .506-.855z"/>
+    </svg>
+    QuickNotes
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="btnSearch" title="Search (Ctrl+F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btnLoadFile" title="Load from file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btnSaveFile" title="Save to file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btnCopy" title="Copy all to clipboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btnSettings" title="Clear note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Hidden file input for loading text-based files -->
+<input type="file" id="fileInput" accept=".txt,.md,.markdown,.csv,.log,.json,.yaml,.yml,.xml,.html,.htm,.css,.js,.ts,.py,.rb,.sh,.ini,.toml,.env" style="display:none">
+
+<!-- Active tab indicator -->
+<div class="tab-indicator">
+  <div class="tab-dot"></div>
+  <span class="tab-label" id="currentTabLabel">No active tab</span>
+</div>
+
+<!-- Note pages tabs -->
+<div class="notes-tabs" id="notesTabs">
+  <!-- rendered by JS -->
+  <button class="add-tab-btn" id="btnAddTab" title="New note page">+</button>
+</div>
+
+<!-- Search bar -->
+<div class="search-bar" id="searchBar">
+  <input class="search-input" id="searchInput" placeholder="Search in notes..." />
+  <span class="search-count" id="searchCount"></span>
+  <button class="icon-btn" id="btnCloseSearch" style="border:none;width:22px;height:22px">✕</button>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <button class="tool-btn" data-action="bold" title="Bold"><b>B</b></button>
+  <button class="tool-btn" data-action="italic" title="Italic"><i>I</i></button>
+  <button class="tool-btn" data-action="strike" title="Strikethrough"><s>S</s></button>
+  <div class="tool-sep"></div>
+  <button class="tool-btn" data-action="h1" title="Heading 1"># H1</button>
+  <button class="tool-btn" data-action="h2" title="Heading 2">## H2</button>
+  <div class="tool-sep"></div>
+  <button class="tool-btn" data-action="ul" title="Bullet list">• List</button>
+  <button class="tool-btn" data-action="code" title="Code block">`code`</button>
+  <button class="tool-btn" data-action="hr" title="Divider">—</button>
+  <div class="tool-sep"></div>
+  <button class="tool-btn" data-action="timestamp" title="Insert timestamp">⏱</button>
+  <button class="tool-btn" id="btnEmoji" title="Insert emoji">🙂</button>
+  <div style="flex:1"></div>
+  <div class="tool-sep"></div>
+  <button class="tool-btn" id="btnPreview" title="Toggle preview (Ctrl+Shift+P)">Preview</button>
+</div>
+
+<!-- Emoji picker panel -->
+<div class="emoji-picker" id="emojiPicker">
+  <div class="emoji-cats" id="emojiCats"></div>
+  <div class="emoji-grid" id="emojiGrid"></div>
+</div>
+
+<!-- Editor -->
+<div class="editor-wrap">
+  <textarea class="editor" id="editor" placeholder="Start typing your notes…&#10;&#10;Tip: Notes are saved automatically and stay the same across all tabs.&#10;Use tabs above to manage multiple note pages."></textarea>
+  <div class="preview-pane" id="previewPane"></div>
+</div>
+
+<!-- Status bar -->
+<div class="statusbar">
+  <div class="status-left">
+    <div class="saved-indicator saved" id="savedIndicator">
+      <div class="saved-dot"></div>
+      <span id="savedText">Saved</span>
+    </div>
+    <span id="wordCount">0 words</span>
+  </div>
+  <span id="charCount">0 chars</span>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Clear confirm modal -->
+<div class="modal-overlay" id="clearModal">
+  <div class="modal">
+    <h3>Clear this note?</h3>
+    <p>This will permanently delete the content of the current note page. This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="clearCancel">Cancel</button>
+      <button class="btn btn-danger" id="clearConfirm">Clear</button>
+    </div>
+  </div>
+</div>
+
+<script src="sidebar.js"></script>
+</body>
+</html>
